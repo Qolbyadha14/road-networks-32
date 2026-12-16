@@ -77,9 +77,11 @@ def main():
                             dist[v] = nd
         else:
             adj = [[] for _ in range(n)]
+            # Bound appends cached once: no per-road attribute lookup.
+            adj_append = [row.append for row in adj]
             maxw = 0
             for u, v, w in zip(seg, seg, seg):
-                adj[u].append((v, w))
+                adj_append[u]((v, w))
                 if w > maxw:
                     maxw = w
             if maxw <= 64:
@@ -113,8 +115,11 @@ def main():
                             if nd < dist[v]:
                                 dist[v] = nd
                                 bi = nd & maskbits
-                                buckets[bi].append(v)
-                                mask |= 1 << bi
+                                bucket = buckets[bi]
+                                if not bucket:
+                                    # Non-empty bucket: bit already set.
+                                    mask |= 1 << bi
+                                bucket.append(v)
                     if cnt == n:
                         break
             else:
